@@ -1,0 +1,9 @@
+{
+  "name": "ap-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cd \"ap-react/ap/ap-react\" && npm install && npm run dev",
+    "build": "cd \"ap-react/ap/ap-react\" && npm run build"
+  }
+}

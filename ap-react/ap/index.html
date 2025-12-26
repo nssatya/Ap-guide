@@ -1,0 +1,1655 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Andhra Pradesh Districts</title>
+    <style>
+      :root {
+        --map-scale: 1.08;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        height: 100vh;
+        width: 100vw;
+        background-color: #0a1929;
+        overflow: hidden;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      .map-container {
+        position: relative;
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      .map-image {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        cursor: pointer;
+      }
+
+      .district-overlay {
+        position: absolute;
+        cursor: pointer;
+        transition: opacity 0.3s;
+        z-index: 100;
+      }
+
+      .district-overlay.active {
+        outline: 2px solid #4fc3f7;
+        box-shadow: 0 0 0 2px rgba(79, 195, 247, 0.3);
+      }
+
+      .district-overlay.debug {
+        background: rgba(255, 255, 255, 0.08);
+        outline: 1px dashed rgba(255, 255, 255, 0.25);
+      }
+
+      .district-overlay.debug::after {
+        content: attr(data-name);
+        position: absolute;
+        bottom: 4px;
+        left: 4px;
+        padding: 4px 6px;
+        font-size: 0.75rem;
+        background: rgba(2, 12, 22, 0.75);
+        border-radius: 6px;
+        color: #e3f2fd;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+
+      .district-overlay:hover {
+        opacity: 0.3;
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      /* District positions */
+      .srikakulam {
+        top: 5%;
+        right: 10%;
+        width: 10%;
+        height: 12%;
+      }
+
+      .vizianagaram {
+        top: 8%;
+        right: 20%;
+        width: 10%;
+        height: 12%;
+      }
+
+      .visakhapatnam {
+        top: 15%;
+        right: 15%;
+        width: 12%;
+        height: 13%;
+      }
+
+      .east-godavari {
+        top: 20%;
+        right: 30%;
+        width: 11%;
+        height: 12%;
+      }
+
+      .west-godavari {
+        top: 24%;
+        right: 42%;
+        width: 10%;
+        height: 11%;
+      }
+
+      .krishna {
+        top: 28%;
+        right: 52%;
+        width: 10%;
+        height: 12%;
+      }
+
+      .guntur {
+        top: 32%;
+        right: 62%;
+        width: 12%;
+        height: 13%;
+      }
+
+      .prakasam {
+        top: 42%;
+        right: 65%;
+        width: 11%;
+        height: 12%;
+      }
+
+      .nellore {
+        top: 52%;
+        right: 60%;
+        width: 10%;
+        height: 13%;
+      }
+
+      .kadapa {
+        top: 58%;
+        right: 70%;
+        width: 9%;
+        height: 11%;
+      }
+
+      .chittoor {
+        top: 68%;
+        right: 65%;
+        width: 10%;
+        height: 13%;
+      }
+
+      .anantapur {
+        top: 60%;
+        right: 80%;
+        width: 12%;
+        height: 15%;
+      }
+
+      .kurnool {
+        top: 45%;
+        right: 78%;
+        width: 11%;
+        height: 13%;
+      }
+
+      .info-panel {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: rgba(0, 0, 0, 0.95);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px;
+        max-width: 500px;
+        width: 90%;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        display: none;
+        z-index: 1000;
+      }
+
+      .info-panel.active {
+        display: block;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translate(-50%, -60%);
+          opacity: 0;
+        }
+        to {
+          transform: translate(-50%, -50%);
+          opacity: 1;
+        }
+      }
+
+      .info-panel h2 {
+        color: #4fc3f7;
+        margin-bottom: 1rem;
+        font-size: 2rem;
+      }
+
+      .info-panel h3 {
+        color: #81c784;
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
+        font-size: 1.3rem;
+      }
+
+      .info-panel ul {
+        list-style: none;
+        padding: 0;
+      }
+
+      .info-panel li {
+        padding: 0.7rem 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        font-size: 1.1rem;
+      }
+
+      .info-panel li:before {
+        content: "📍 ";
+        margin-right: 0.5rem;
+      }
+
+      .close-btn {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: white;
+        font-size: 1.5rem;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        cursor: pointer;
+        transition: background 0.3s;
+      }
+
+      .close-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      .detail-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.9);
+        display: none;
+        z-index: 2000;
+        overflow-y: auto;
+        padding: 2rem 0;
+      }
+
+      .detail-modal.active {
+        display: block;
+      }
+
+      .detail-content {
+        max-width: 900px;
+        margin: 0 auto;
+        background: rgba(2, 12, 22, 0.95);
+        padding: 3rem 2rem;
+        border-radius: 15px;
+        color: white;
+        position: relative;
+      }
+
+      .detail-content .close-btn {
+        top: 1rem;
+        right: 1rem;
+      }
+
+      .detail-header {
+        text-align: center;
+        margin-bottom: 2rem;
+        border-bottom: 2px solid rgba(79, 195, 247, 0.3);
+        padding-bottom: 1.5rem;
+      }
+
+      .detail-header h1 {
+        font-size: 2.5rem;
+        color: #4fc3f7;
+        margin-bottom: 0.5rem;
+      }
+
+      .station-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+      }
+
+      .station-block h3 {
+        color: #81c784;
+        margin-bottom: 0.5rem;
+        font-size: 1.1rem;
+      }
+
+      .station-block p {
+        color: #90caf9;
+        font-size: 0.95rem;
+        line-height: 1.6;
+      }
+
+      .places-section h2 {
+        color: #4fc3f7;
+        margin: 2rem 0 1rem;
+        font-size: 1.8rem;
+      }
+
+      .place-card {
+        display: grid;
+        grid-template-columns: 250px 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+        padding: 1.5rem;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        border-left: 4px solid #4fc3f7;
+      }
+
+      .place-image {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+
+      .place-details h3 {
+        color: #81c784;
+        margin-bottom: 0.5rem;
+        font-size: 1.2rem;
+      }
+
+      .place-details p {
+        color: #b3e5fc;
+        font-size: 0.95rem;
+        margin-bottom: 0.8rem;
+        line-height: 1.5;
+      }
+
+      .place-address {
+        color: #90caf9;
+        font-size: 0.9rem;
+        font-style: italic;
+        margin-top: 0.8rem;
+      }
+
+      /* Sidebar list of cities for reliable selection */
+      .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        width: 320px;
+        background: rgba(2, 12, 22, 0.85);
+        backdrop-filter: blur(4px);
+        color: #e3f2fd;
+        padding: 1rem;
+        box-shadow: 8px 0 24px rgba(0, 0, 0, 0.4);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        z-index: 1100;
+        transition: transform 0.3s ease-out;
+        transform: translateX(0);
+      }
+
+      /* Collapsed state removed - sidebar always visible */
+
+      .sidebar h1 {
+        font-size: 1.25rem;
+        color: #4fc3f7;
+      }
+
+      .search {
+        width: 100%;
+        padding: 0.6rem 0.8rem;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.08);
+        color: #e3f2fd;
+        outline: none;
+      }
+
+      .city-list {
+        overflow-y: auto;
+        flex: 1;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .city-item {
+        padding: 0.6rem 0.4rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .city-item:hover {
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      .city-item.selected {
+        background: rgba(79, 195, 247, 0.18);
+        border-left: 3px solid #4fc3f7;
+      }
+
+      .city-name {
+        font-weight: 600;
+      }
+
+      .city-sub {
+        font-size: 0.8rem;
+        color: #90caf9;
+      }
+
+      /* Ensure map remains visible next to sidebar */
+      .map-container {
+        margin-left: 320px;
+        width: calc(100vw - 320px);
+        transition: margin-left 0.3s ease-out, width 0.3s ease-out;
+        transform: scale(var(--map-scale));
+        transform-origin: left center;
+      }
+
+      .map-container.sidebar-hidden {
+        margin-left: 0;
+        width: 100vw;
+      }
+
+      /* Toggle sidebar button removed - menu always visible */
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.9rem;
+        color: #90caf9;
+        user-select: none;
+      }
+
+      /* Edit controls removed */
+    </style>
+  </head>
+  <body>
+    <!-- Sidebar toggle removed - menu always visible -->
+    <aside class="sidebar" aria-label="District selector" id="sidebar">
+      <h1>Andhra Pradesh Districts</h1>
+      <input
+        id="searchInput"
+        class="search"
+        type="search"
+        placeholder="Search district..."
+        aria-label="Search district"
+      />
+      <label class="toggle-row" for="debugToggle">
+        <input id="debugToggle" type="checkbox" /> Show overlay areas
+      </label>
+
+      <div id="cityList" class="city-list" role="list"></div>
+    </aside>
+    <div class="map-container">
+      <img
+        src="open/Gemini_Generated_Image_xlkozbxlkozbxlko.png"
+        alt="Andhra Pradesh Map"
+        class="map-image"
+      />
+      <div
+        class="district-overlay srikakulam"
+        onclick="showInfo('srikakulam')"
+      ></div>
+      <div
+        class="district-overlay vizianagaram"
+        onclick="showInfo('vizianagaram')"
+      ></div>
+      <div
+        class="district-overlay visakhapatnam"
+        onclick="showInfo('visakhapatnam')"
+      ></div>
+      <div
+        class="district-overlay east-godavari"
+        onclick="showInfo('east-godavari')"
+      ></div>
+      <div
+        class="district-overlay west-godavari"
+        onclick="showInfo('west-godavari')"
+      ></div>
+      <div class="district-overlay krishna" onclick="showInfo('krishna')"></div>
+      <div class="district-overlay guntur" onclick="showInfo('guntur')"></div>
+      <div
+        class="district-overlay prakasam"
+        onclick="showInfo('prakasam')"
+      ></div>
+      <div class="district-overlay nellore" onclick="showInfo('nellore')"></div>
+      <div class="district-overlay kadapa" onclick="showInfo('kadapa')"></div>
+      <div
+        class="district-overlay chittoor"
+        onclick="showInfo('chittoor')"
+      ></div>
+      <div
+        class="district-overlay anantapur"
+        onclick="showInfo('anantapur')"
+      ></div>
+      <div class="district-overlay kurnool" onclick="showInfo('kurnool')"></div>
+    </div>
+
+    <div class="info-panel" id="infoPanel">
+      <button class="close-btn" onclick="closeInfo()">&times;</button>
+      <div id="infoContent"></div>
+    </div>
+
+    <div class="detail-modal" id="detailModal">
+      <div class="detail-content">
+        <button class="close-btn" onclick="closeDetail()">&times;</button>
+        <div id="detailBody"></div>
+      </div>
+    </div>
+
+    <script>
+      const districtData = {
+        srikakulam: {
+          name: "Srikakulam",
+          busStand: {
+            address:
+              "Srikakulam Central Bus Stand, RTC Complex, Srikakulam City",
+            gps: "18.2989, 83.8974",
+          },
+          railwayStation: {
+            address: "Srikakulam Road Railway Station, Srikakulam District",
+            gps: "18.3949, 83.9075",
+          },
+          places: [
+            {
+              name: "Arasavalli Sun Temple",
+              description:
+                "Ancient temple dedicated to Sun God with intricate stone carvings",
+              address: "Arasavalli, Srikakulam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Arasavalli_Sun_Temple.jpg/440px-Arasavalli_Sun_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Arasavalli+Sun+Temple+Srikakulam",
+            },
+            {
+              name: "Kalingapatnam Beach",
+              description:
+                "Pristine beach with scenic beauty perfect for relaxation",
+              address: "Kalingapatnam, Srikakulam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/Kalingapatnam_Beach.jpg/440px-Kalingapatnam_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kalingapatnam+Beach+Srikakulam",
+            },
+            {
+              name: "Srikurmam Temple",
+              description:
+                "Vishnu's Kurma avatar temple with beautiful architecture",
+              address: "Srikurmam, Srikakulam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7c/Srikurmam_Temple.jpg/440px-Srikurmam_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Srikurmam+Temple+Srikakulam",
+            },
+            {
+              name: "Baruva Beach",
+              description:
+                "Serene and peaceful beach destination with golden sands",
+              address: "Baruva, Srikakulam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Baruva_Beach.jpg/440px-Baruva_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Baruva+Beach+Srikakulam",
+            },
+            {
+              name: "Salihundam Buddhist Site",
+              description:
+                "Ancient Buddhist stupas and sculptures of historical significance",
+              address: "Salihundam, Srikakulam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Salihundam_Stupa.jpg/440px-Salihundam_Stupa.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Salihundam+Buddhist+Site+Srikakulam",
+            },
+          ],
+        },
+        vizianagaram: {
+          name: "Vizianagaram",
+          busStand: {
+            address:
+              "Vizianagaram Bus Station, Railway Road, Vizianagaram City",
+            gps: "18.1167, 83.4127",
+          },
+          railwayStation: {
+            address: "Vizianagaram Railway Station, Central Station Road",
+            gps: "18.1167, 83.4130",
+          },
+          places: [
+            {
+              name: "Simhachalam Temple",
+              description:
+                "Ancient Vaishnavite temple situated on a hilltop with panoramic views",
+              address: "Simhachalam, Vizianagaram District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/Simhachalam_Temple.jpg/440px-Simhachalam_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Simhachalam+Temple+Vizianagaram",
+            },
+            {
+              name: "Ramakrishna Beach",
+              description:
+                "Scenic beach with golden sands and modern amenities",
+              address: "Vizianagaram City, Vizianagaram District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Ramakrishna_Beach.jpg/440px-Ramakrishna_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Ramakrishna+Beach+Vizianagaram",
+            },
+            {
+              name: "Kondakarla Ava",
+              description:
+                "Beautiful freshwater lake surrounded by hills and greenery",
+              address: "Kondakarla, Vizianagaram District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Kondakarla_Ava.jpg/440px-Kondakarla_Ava.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kondakarla+Lake+Vizianagaram",
+            },
+            {
+              name: "Tatipudi Reservoir",
+              description:
+                "Picturesque water reservoir with scenic park and recreational facilities",
+              address: "Tatipudi, Vizianagaram District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/9/91/Tatipudi_Reservoir.jpg/440px-Tatipudi_Reservoir.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Tatipudi+Reservoir+Vizianagaram",
+            },
+            {
+              name: "Bojjannakonda",
+              description:
+                "Ancient Buddhist site with rock-cut caves and sculptures",
+              address: "Bojjannakonda, Vizianagaram District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Bojjannakonda_Buddhist_Site.jpg/440px-Bojjannakonda_Buddhist_Site.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Bojjannakonda+Buddhist+Site+Vizianagaram",
+            },
+          ],
+        },
+        visakhapatnam: {
+          name: "Visakhapatnam",
+          busStand: {
+            address:
+              "Visakhapatnam Central Bus Stand, Old Town, Visakhapatnam City",
+            gps: "17.6903, 83.2107",
+          },
+          railwayStation: {
+            address: "Visakhapatnam Railway Station, Railway New Town",
+            gps: "17.7039, 83.2969",
+          },
+          places: [
+            {
+              name: "RK Beach",
+              description:
+                "Famous beach with restaurants, shops and various water sports activities",
+              address: "Rama Krishna Puram, Visakhapatnam City",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/RK_Beach_Visakhapatnam.jpg/440px-RK_Beach_Visakhapatnam.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=RK+Beach+Visakhapatnam",
+            },
+            {
+              name: "Borra Caves",
+              description:
+                "Million-year-old natural limestone caves with breathtaking formations",
+              address: "Borra, Visakhapatnam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/81/Borra_Caves.jpg/440px-Borra_Caves.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Borra+Caves+Visakhapatnam",
+            },
+            {
+              name: "Kailasagiri",
+              description:
+                "Hill park with cable car and panoramic views of the city and sea",
+              address: "Kailasagiri, Visakhapatnam City",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Kailasagiri_Hill.jpg/440px-Kailasagiri_Hill.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kailasagiri+Visakhapatnam",
+            },
+            {
+              name: "Araku Valley",
+              description:
+                "Scenic hill station with coffee plantations and misty mornings",
+              address: "Araku, Visakhapatnam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/7/75/Araku_Valley.jpg/440px-Araku_Valley.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Araku+Valley+Visakhapatnam",
+            },
+            {
+              name: "Submarine Museum",
+              description:
+                "India's first submarine museum showcasing naval history",
+              address: "Savaranpatnam, Visakhapatnam City",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/9/95/Submarine_Museum.jpg/440px-Submarine_Museum.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Submarine+Museum+Visakhapatnam",
+            },
+          ],
+        },
+        "east-godavari": {
+          name: "East Godavari",
+          busStand: {
+            address: "East Godavari Bus Stand, Rajahmundry City",
+            gps: "17.0005, 81.8040",
+          },
+          railwayStation: {
+            address: "Rajahmundry Railway Station, East Godavari District",
+            gps: "17.0042, 81.7821",
+          },
+          places: [
+            {
+              name: "Coringa Wildlife Sanctuary",
+              description:
+                "Mangrove forest sanctuary home to diverse bird and animal species",
+              address: "Coringa, East Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1c/Coringa_Mangrove.jpg/440px-Coringa_Mangrove.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Coringa+Wildlife+Sanctuary+East+Godavari",
+            },
+            {
+              name: "Dindi Resort",
+              description:
+                "River resort with backwater tourism and scenic water rides",
+              address: "Dindi, East Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/4/42/Dindi_Godavari.jpg/440px-Dindi_Godavari.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Dindi+Resort+East+Godavari",
+            },
+            {
+              name: "Antarvedi",
+              description:
+                "Temple town at the confluence of rivers with religious significance",
+              address: "Antarvedi, East Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Antarvedi_Temple.jpg/440px-Antarvedi_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Antarvedi+Temple+East+Godavari",
+            },
+            {
+              name: "Kadiyapulanka",
+              description:
+                "Scenic beach destination with pristine sandy shores",
+              address: "Kadiyapulanka, East Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2c/Kadiyapulanka_Beach.jpg/440px-Kadiyapulanka_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kadiyapulanka+Beach+East+Godavari",
+            },
+            {
+              name: "Draksharamam Temple",
+              description:
+                "Ancient Shiva temple with intricate stone work and historical importance",
+              address: "Draksharamam, East Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Draksharamam_Temple.jpg/440px-Draksharamam_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Draksharamam+Temple+East+Godavari",
+            },
+          ],
+        },
+        "west-godavari": {
+          name: "West Godavari",
+          busStand: {
+            address: "West Godavari Bus Stand, Eluru City",
+            gps: "16.7107, 81.0952",
+          },
+          railwayStation: {
+            address: "Eluru Railway Station, West Godavari District",
+            gps: "16.7159, 81.0952",
+          },
+          places: [
+            {
+              name: "Perupalem Beach",
+              description: "Pristine and calm beach perfect for peaceful walks",
+              address: "Perupalem, West Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Perupalem_Beach.jpg/440px-Perupalem_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Perupalem+Beach+West+Godavari",
+            },
+            {
+              name: "Kolleru Lake",
+              description:
+                "Largest freshwater lake in India with abundant bird population",
+              address: "Kolleru, West Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Kolleru_Lake.jpg/440px-Kolleru_Lake.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kolleru+Lake+West+Godavari",
+            },
+            {
+              name: "Dwaraka Tirumala",
+              description:
+                "Famous Venkateswara temple on the banks of Godavari river",
+              address: "Dwaraka Tirumala, West Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6f/Dwaraka_Tirumala_Temple.jpg/440px-Dwaraka_Tirumala_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Dwaraka+Tirumala+Temple+West+Godavari",
+            },
+            {
+              name: "Eluru",
+              description:
+                "Historic city with Buddhist heritage sites and museums",
+              address: "Eluru City, West Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Eluru_City.jpg/440px-Eluru_City.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Eluru+City+West+Godavari",
+            },
+            {
+              name: "Tanuku",
+              description:
+                "Cultural town with ancient temples and traditional architecture",
+              address: "Tanuku, West Godavari District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9b/Tanuku_Temple.jpg/440px-Tanuku_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Tanuku+West+Godavari",
+            },
+          ],
+        },
+        krishna: {
+          name: "Krishna",
+          busStand: {
+            address: "Krishna Bus Station, Vijayawada City",
+            gps: "16.5193, 80.6305",
+          },
+          railwayStation: {
+            address: "Vijayawada Railway Station, Krishna District",
+            gps: "16.5193, 80.6186",
+          },
+          places: [
+            {
+              name: "Kanaka Durga Temple",
+              description:
+                "Hilltop temple in Vijayawada dedicated to Goddess Kanaka Durga",
+              address: "Indrakeeladri Hill, Vijayawada City",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3a/Kanaka_Durga_Temple.jpg/440px-Kanaka_Durga_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kanaka+Durga+Temple+Vijayawada",
+            },
+            {
+              name: "Prakasam Barrage",
+              description:
+                "Scenic bridge across Krishna river with beautiful views",
+              address: "Vijayawada City, Krishna District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Prakasam_Barrage.jpg/440px-Prakasam_Barrage.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Prakasam+Barrage+Vijayawada",
+            },
+            {
+              name: "Bhavani Island",
+              description:
+                "River island resort with recreational facilities and gardens",
+              address: "Bhavani Island, Vijayawada City",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Bhavani_Island.jpg/440px-Bhavani_Island.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Bhavani+Island+Vijayawada",
+            },
+            {
+              name: "Undavalli Caves",
+              description:
+                "Rock-cut cave temples with excellent architectural features",
+              address: "Undavalli, Krishna District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Undavalli_Caves.jpg/440px-Undavalli_Caves.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Undavalli+Caves+Vijayawada",
+            },
+            {
+              name: "Kondapalli Fort",
+              description:
+                "Historic fort with toy village and archaeological museum",
+              address: "Kondapalli, Krishna District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Kondapalli_Fort.jpg/440px-Kondapalli_Fort.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kondapalli+Fort+Vijayawada",
+            },
+          ],
+        },
+        guntur: {
+          name: "Guntur",
+          busStand: {
+            address: "Guntur Central Bus Stand, Guntur City",
+            gps: "16.3067, 80.4365",
+          },
+          railwayStation: {
+            address: "Guntur Railway Station, Guntur City",
+            gps: "16.2989, 80.4412",
+          },
+          places: [
+            {
+              name: "Amaravati",
+              description:
+                "Ancient Buddhist site and new capital of Andhra Pradesh",
+              address: "Amaravati, Guntur District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Amaravati_Stupa.jpg/440px-Amaravati_Stupa.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Amaravati+Buddhist+Site+Guntur",
+            },
+            {
+              name: "Uppalapadu Bird Sanctuary",
+              description:
+                "Migratory bird sanctuary home to thousands of birds",
+              address: "Uppalapadu, Guntur District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/7/70/Uppalapadu_Birds.jpg/440px-Uppalapadu_Birds.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Uppalapadu+Bird+Sanctuary+Guntur",
+            },
+            {
+              name: "Kondaveedu Fort",
+              description:
+                "Historic hill fort with panoramic views and ancient ruins",
+              address: "Kondaveedu, Guntur District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Kondaveedu_Fort.jpg/440px-Kondaveedu_Fort.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kondaveedu+Fort+Guntur",
+            },
+            {
+              name: "Mangalagiri Temple",
+              description:
+                "Famous hilltop Narasimha temple with devotional importance",
+              address: "Mangalagiri, Guntur District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/Mangalagiri_Temple.jpg/440px-Mangalagiri_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Mangalagiri+Temple+Guntur",
+            },
+            {
+              name: "Kotappakonda",
+              description:
+                "Trikoteswara temple on three peaks with scenic surroundings",
+              address: "Kotappakonda, Guntur District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Kotappakonda_Temple.jpg/440px-Kotappakonda_Temple.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kotappakonda+Temple+Guntur",
+            },
+          ],
+        },
+        prakasam: {
+          name: "Prakasam",
+          busStand: {
+            address: "Prakasam Bus Station, Ongole City",
+            gps: "15.5057, 80.0499",
+          },
+          railwayStation: {
+            address: "Ongole Railway Station, Prakasam District",
+            gps: "15.5030, 80.0440",
+          },
+          places: [
+            {
+              name: "Chirala Beach",
+              description:
+                "Beautiful beach with lighthouse and coastal attractions",
+              address: "Chirala, Prakasam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9e/Chirala_Beach.jpg/440px-Chirala_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Chirala+Beach+Prakasam",
+            },
+            {
+              name: "Vodarevu Beach",
+              description: "Scenic beach near Bay of Bengal with golden sands",
+              address: "Vodarevu, Prakasam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Vodarevu_Beach.jpg/440px-Vodarevu_Beach.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Vodarevu+Beach+Prakasam",
+            },
+            {
+              name: "Kandaleru Dam",
+              description:
+                "Major irrigation project with scenic views and gardens",
+              address: "Kandaleru, Prakasam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5b/Kandaleru_Dam.jpg/440px-Kandaleru_Dam.jpg",
+              searchUrl:
+                "https://www.google.com/search?q=Kandaleru+Dam+Prakasam",
+            },
+            {
+              name: "Cumbum Lake",
+              description:
+                "Freshwater lake and bird sanctuary with natural beauty",
+              address: "Cumbum, Prakasam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Cumbum_Lake.jpg/440px-Cumbum_Lake.jpg",
+              searchUrl: "https://www.google.com/search?q=Cumbum+Lake+Prakasam",
+            },
+            {
+              name: "Markapur",
+              description:
+                "Gateway to Srisailam with temple heritage and natural scenery",
+              address: "Markapur, Prakasam District",
+              image:
+                "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Markapur_Temple.jpg/440px-Markapur_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Markapur+Prakasam",
+            },
+          ],
+        },
+        nellore: {
+          name: "SPSR Nellore",
+          busStand: {
+            address: "Nellore Bus Station, Nellore City",
+            gps: "14.4426, 79.9865",
+          },
+          railwayStation: {
+            address: "Nellore Railway Station, Nellore District",
+            gps: "14.4499, 79.9784",
+          },
+          places: [
+            {
+              name: "Nellapattu Bird Sanctuary",
+              description:
+                "Pelican breeding sanctuary with diverse bird species",
+              address: "Nellapattu, Nellore District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2d/Nellapattu_Birds.jpg/440px-Nellapattu_Birds.jpg",
+              searchUrl: "https://www.google.com/search?q=Nellapattu+Bird+Sanctuary+Nellore"
+            },
+            {
+              name: "Pulicat Lake",
+              description:
+                "Second largest brackish water lagoon with scenic beauty",
+              address: "Pulicat, Nellore District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/49/Pulicat_Lake.jpg/440px-Pulicat_Lake.jpg",
+              searchUrl: "https://www.google.com/search?q=Pulicat+Lake+Nellore"
+            },
+            {
+              name: "Venkatagiri Fort",
+              description:
+                "Historical fort and palace with architectural significance",
+              address: "Venkatagiri, Nellore District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Venkatagiri_Fort.jpg/440px-Venkatagiri_Fort.jpg",
+              searchUrl: "https://www.google.com/search?q=Venkatagiri+Fort+Nellore"
+            },
+            {
+              name: "Ranganatha Temple",
+              description:
+                "Ancient Vaishnavite temple with beautiful temple architecture",
+              address: "Tirupati Road, Nellore District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1f/Ranganatha_Temple.jpg/440px-Ranganatha_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Ranganatha+Temple+Nellore"
+            },
+            {
+              name: "Mypadu Beach",
+              description:
+                "Clean and peaceful beach perfect for family outings",
+              address: "Mypadu, Nellore District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3c/Mypadu_Beach.jpg/440px-Mypadu_Beach.jpg",
+              searchUrl: "https://www.google.com/search?q=Mypadu+Beach+Nellore"
+            },
+          ],
+        },
+        kadapa: {
+          name: "Kadapa (Cuddapah)",
+          busStand: {
+            address: "Kadapa Bus Stand, Kadapa City",
+            gps: "14.4673, 78.8242",
+          },
+          railwayStation: {
+            address: "Kadapa Railway Station, Kadapa District",
+            gps: "14.4742, 78.8239",
+          },
+          places: [
+            {
+              name: "Gandikota Fort",
+              description:
+                "Grand Canyon of India with stunning geological formations",
+              address: "Gandikota, Kadapa District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/9/96/Gandikota_Canyon.jpg/440px-Gandikota_Canyon.jpg",
+              searchUrl: "https://www.google.com/search?q=Gandikota+Fort+Kadapa"
+            },
+            {
+              name: "Vontimitta Temple",
+              description:
+                "Ancient Ramaswamy temple with intricate carvings and history",
+              address: "Vontimitta, Kadapa District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Vontimitta_Temple.jpg/440px-Vontimitta_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Vontimitta+Temple+Kadapa"
+            },
+            {
+              name: "Ameen Peer Dargah",
+              description:
+                "Famous Sufi shrine with spiritual and cultural significance",
+              address: "Kadapa City, Kadapa District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Ameen_Peer_Dargah.jpg/440px-Ameen_Peer_Dargah.jpg",
+              searchUrl: "https://www.google.com/search?q=Ameen+Peer+Dargah+Kadapa"
+            },
+            {
+              name: "Belum Caves",
+              description:
+                "Second largest cave system in India with natural formations",
+              address: "Belum, Kadapa District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1b/Belum_Caves.jpg/440px-Belum_Caves.jpg",
+              searchUrl: "https://www.google.com/search?q=Belum+Caves+Kadapa"
+            },
+            {
+              name: "Pushpagiri Temple",
+              description:
+                "Hilltop Chennakesava temple with historical and spiritual value",
+              address: "Pushpagiri, Kadapa District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Pushpagiri_Temple.jpg/440px-Pushpagiri_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Pushpagiri+Temple+Kadapa"
+            },
+          ],
+        },
+        chittoor: {
+          name: "Chittoor",
+          busStand: {
+            address: "Chittoor Bus Station, Chittoor City",
+            gps: "13.2172, 79.1003",
+          },
+          railwayStation: {
+            address: "Chittoor Railway Station, Chittoor District",
+            gps: "13.2090, 79.0943",
+          },
+          places: [
+            {
+              name: "Tirumala Venkateswara Temple",
+              description:
+                "World famous temple with millions of pilgrims annually",
+              address: "Tirumala, Chittoor District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Tirupati_Temple.jpg/440px-Tirupati_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Tirumala+Venkateswara+Temple+Tirupati"
+            },
+            {
+              name: "Horsley Hills",
+              description:
+                "Hill station with scenic views and pleasant climate",
+              address: "Horsley Hills, Chittoor District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/Horsley_Hills.jpg/440px-Horsley_Hills.jpg",
+              searchUrl: "https://www.google.com/search?q=Horsley+Hills+Chittoor"
+            },
+            {
+              name: "Srikalahasti Temple",
+              description:
+                "Ancient Shiva temple with Vastu architecture and history",
+              address: "Srikalahasti, Chittoor District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/37/Srikalahasti_Temple.jpg/440px-Srikalahasti_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Srikalahasti+Temple+Chittoor"
+            },
+            {
+              name: "Kanipakam Temple",
+              description: "Famous Vinayaka temple with annual celebrations",
+              address: "Kanipakam, Chittoor District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/40/Kanipakam_Temple.jpg/440px-Kanipakam_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Kanipakam+Temple+Chittoor"
+            },
+            {
+              name: "Talakona Waterfalls",
+              description:
+                "Highest waterfall in Andhra Pradesh with scenic beauty",
+              address: "Talakona, Chittoor District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Talakona_Waterfall.jpg/440px-Talakona_Waterfall.jpg",
+              searchUrl: "https://www.google.com/search?q=Talakona+Waterfall+Chittoor"
+            },
+          ],
+        },
+        anantapur: {
+          name: "Anantapur",
+          busStand: {
+            address: "Anantapur Bus Station, Anantapur City",
+            gps: "14.6819, 77.6006",
+          },
+          railwayStation: {
+            address: "Anantapur Railway Station, Anantapur District",
+            gps: "14.6833, 77.5959",
+          },
+          places: [
+            {
+              name: "Lepakshi Temple",
+              description:
+                "Vijayanagara architecture marvel with intricate stone work",
+              address: "Lepakshi, Anantapur District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Lepakshi_Temple.jpg/440px-Lepakshi_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Lepakshi+Temple+Anantapur"
+            },
+            {
+              name: "Penukonda Fort",
+              description:
+                "Historic hill fort with ancient ruins and panoramic views",
+              address: "Penukonda, Anantapur District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Penukonda_Fort.jpg/440px-Penukonda_Fort.jpg",
+              searchUrl: "https://www.google.com/search?q=Penukonda+Fort+Anantapur"
+            },
+            {
+              name: "Thimmamma Marrimanu",
+              description:
+                "World's largest banyan tree with sprawling branches",
+              address: "Thimmamma Marrimanu, Anantapur District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Thimmamma_Marrimanu.jpg/440px-Thimmamma_Marrimanu.jpg",
+              searchUrl: "https://www.google.com/search?q=Thimmamma+Marrimanu+Anantapur"
+            },
+            {
+              name: "Gooty Fort",
+              description: "Ancient hill fortress with historical significance",
+              address: "Gooty, Anantapur District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/62/Gooty_Fort.jpg/440px-Gooty_Fort.jpg",
+              searchUrl: "https://www.google.com/search?q=Gooty+Fort+Anantapur"
+            },
+            {
+              name: "Puttaparthi",
+              description:
+                "Sai Baba's ashram and temple with spiritual importance",
+              address: "Puttaparthi, Anantapur District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Sai_Baba_Ashram.jpg/440px-Sai_Baba_Ashram.jpg",
+              searchUrl: "https://www.google.com/search?q=Puttaparthi+Sai+Baba+Ashram+Anantapur"
+            },
+          ],
+        },
+        kurnool: {
+          name: "Kurnool",
+          busStand: {
+            address: "Kurnool Bus Station, Kurnool City",
+            gps: "15.8281, 78.0373",
+          },
+          railwayStation: {
+            address: "Kurnool Railway Station, Kurnool District",
+            gps: "15.8317, 78.0387",
+          },
+          places: [
+            {
+              name: "Srisailam Temple",
+              description:
+                "Jyotirlinga temple on Krishna river with spiritual significance",
+              address: "Srisailam, Kurnool District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a3/Srisailam_Temple.jpg/440px-Srisailam_Temple.jpg",
+              searchUrl: "https://www.google.com/search?q=Srisailam+Temple+Kurnool"
+            },
+            {
+              name: "Kurnool Fort",
+              description:
+                "Historic fort with underground chambers and ancient architecture",
+              address: "Kurnool City, Kurnool District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Kurnool_Fort.jpg/440px-Kurnool_Fort.jpg",
+              searchUrl: "https://www.google.com/search?q=Kurnool+Fort"
+            },
+            {
+              name: "Oravakallu Rock Garden",
+              description:
+                "Unique rock formations creating natural garden landscape",
+              address: "Oravakallu, Kurnool District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Oravakallu_Rocks.jpg/440px-Oravakallu_Rocks.jpg",
+              searchUrl: "https://www.google.com/search?q=Oravakallu+Rock+Garden+Kurnool"
+            },
+            {
+              name: "Rollapadu Wildlife Sanctuary",
+              description: "Great Indian Bustard habitat and bird sanctuary",
+              address: "Rollapadu, Kurnool District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/41/Rollapadu_Birds.jpg/440px-Rollapadu_Birds.jpg",
+              searchUrl: "https://www.google.com/search?q=Rollapadu+Wildlife+Sanctuary+Kurnool"
+            },
+            {
+              name: "Ahobilam",
+              description:
+                "Nine Narasimha temples in hills with pilgrimage routes",
+              address: "Ahobilam, Kurnool District",
+              image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Ahobilam_Temples.jpg/440px-Ahobilam_Temples.jpg",
+              searchUrl: "https://www.google.com/search?q=Ahobilam+Narasimha+Temples+Kurnool"
+            },
+          ],
+        },
+      };
+
+      function showInfo(district) {
+        const data = districtData[district];
+        if (!data) {
+          showDetailModal(district, null);
+          return;
+        }
+
+        // Show the detailed modal with full information
+        showDetailModal(district, data);
+        setSelected(district);
+      }
+
+      function showDetailModal(district, data) {
+        const modal = document.getElementById("detailModal");
+        const body = document.getElementById("detailBody");
+
+        if (!data) {
+          body.innerHTML = `
+            <div class="detail-header">
+              <h1>Not Found</h1>
+              <p>Sorry, no data available for "${district}".</p>
+            </div>
+          `;
+          modal.classList.add("active");
+          return;
+        }
+
+        const placesHTML = data.places
+          .map(
+            (place) => `
+          <div class="place-card" onclick="window.open('${place.searchUrl}', '_blank')" style="cursor: pointer; transition: transform 0.2s;">
+            <img src="${place.image}" alt="${place.name}" class="place-image" />
+            <div class="place-details">
+              <h3>${place.name}</h3>
+              <p>${place.description}</p>
+              <p class="place-address">📍 ${place.address}</p>
+              <p style="color: #4fc3f7; margin-top: 0.8rem; font-weight: 600; font-size: 0.9rem;">🔍 Click to search on Google →</p>
+            </div>
+          </div>
+        `
+          )
+          .join("");
+
+        body.innerHTML = `
+          <div class="detail-header">
+            <h1>${data.name}</h1>
+          </div>
+
+          <div class="station-info">
+            <div class="station-block">
+              <h3>🚌 Bus Stand</h3>
+              <p>${data.busStand.address}</p>
+              <p style="color: #64b5f6; font-size: 0.9rem; margin-top: 0.5rem;">
+                📍 GPS: ${data.busStand.gps}
+                <a href="https://www.google.com/maps?q=${data.busStand.gps}" 
+                   target="_blank" 
+                   style="color: #4fc3f7; text-decoration: none; margin-left: 0.5rem;">
+                  View on Map →
+                </a>
+              </p>
+            </div>
+            <div class="station-block">
+              <h3>🚂 Railway Station</h3>
+              <p>${data.railwayStation.address}</p>
+              <p style="color: #64b5f6; font-size: 0.9rem; margin-top: 0.5rem;">
+                📍 GPS: ${data.railwayStation.gps}
+                <a href="https://www.google.com/maps?q=${data.railwayStation.gps}" 
+                   target="_blank" 
+                   style="color: #4fc3f7; text-decoration: none; margin-left: 0.5rem;">
+                  View on Map →
+                </a>
+              </p>
+            </div>
+          </div>
+
+          <div class="places-section">
+            <h2>Top 5 Places to Visit</h2>
+            ${placesHTML}
+          </div>
+        `;
+
+        modal.classList.add("active");
+      }
+
+      function closeDetail() {
+        const modal = document.getElementById("detailModal");
+        modal.classList.remove("active");
+      }
+
+      // Close modal when clicking outside
+      document
+        .getElementById("detailModal")
+        ?.addEventListener("click", function (e) {
+          if (e.target === this) {
+            closeDetail();
+          }
+        });
+
+      // Close modal with Escape key
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeDetail();
+        }
+      });
+
+      let selectedKey = null;
+      let editMode = false;
+
+      // Calibrated default overlay positions (baked-in from user calibration)
+      const defaultOverlayPositions = {
+        srikakulam: {
+          top: 13.975207990099717,
+          right: 18.495623915366366,
+          width: 9.995172508313154,
+          height: 11.978749464176694,
+        },
+        vizianagaram: {
+          top: 13.483886517900828,
+          right: 24.498667815281532,
+          width: 9.997952877576413,
+          height: 11.986231201532346,
+        },
+        visakhapatnam: {
+          top: 21.484683673463863,
+          right: 26.986784129208996,
+          width: 11.99680353235841,
+          height: 12.991320203677805,
+        },
+        "east-godavari": {
+          top: 29.986779642394772,
+          right: 31.99829521054195,
+          width: 10.99691197683348,
+          height: 11.99495947227358,
+        },
+        "west-godavari": {
+          top: 34.493461264304855,
+          right: 37.49350239791738,
+          width: 9.999813382823906,
+          height: 10.996107365459638,
+        },
+        krishna: {
+          top: 39.98777619255866,
+          right: 43.99138654698184,
+          width: 9.998886593069486,
+          height: 11.998699072430322,
+        },
+        guntur: {
+          top: 41.99421121396994,
+          right: 48.477420429810834,
+          width: 11.9986634079933,
+          height: 12.993814961810413,
+        },
+        prakasam: {
+          top: 49.98503145120436,
+          right: 52.48718763533523,
+          width: 10.997845062713948,
+          height: 11.993714630249444,
+        },
+        nellore: {
+          top: 65.49031350534524,
+          right: 50.98967672062295,
+          width: 9.999813382823906,
+          height: 12.998798558310565,
+        },
+        kadapa: {
+          top: 65.49406156230921,
+          right: 60.98948821460905,
+          width: 8.99714082842311,
+          height: 10.996109056821085,
+        },
+        chittoor: {
+          top: 80.47560677930142,
+          right: 56.49045597955179,
+          width: 9.997959803315066,
+          height: 12.998802786714181,
+        },
+        anantapur: {
+          top: 63.980191586599865,
+          right: 68.48634027750704,
+          width: 11.994943656723523,
+          height: 14.989026108667131,
+        },
+        kurnool: {
+          top: 50.477596496906294,
+          right: 63.47946692262182,
+          width: 10.99598770552948,
+          height: 12.991320203677805,
+        },
+      };
+
+      // Keeps the most recently applied overlay positions in memory
+      let currentPositions = JSON.parse(
+        JSON.stringify(defaultOverlayPositions)
+      );
+
+      function setSelected(key) {
+        selectedKey = key;
+        // Map highlight
+        document
+          .querySelectorAll(".district-overlay")
+          .forEach((el) => el.classList.remove("active"));
+        const target =
+          document.querySelector(`.district-overlay[data-key="${key}"]`) ||
+          document.querySelector(`.district-overlay.${key}`);
+        if (target) target.classList.add("active");
+        // Sidebar highlight
+        updateSidebarSelection();
+      }
+
+      function updateSidebarSelection() {
+        const listEl = document.getElementById("cityList");
+        listEl.querySelectorAll(".city-item").forEach((item) => {
+          const key = item.getAttribute("data-key");
+          item.classList.toggle("selected", key === selectedKey);
+        });
+      }
+
+      // Build sidebar list and search
+      function renderCityList(filter = "") {
+        const listEl = document.getElementById("cityList");
+        const entries = Object.entries(districtData)
+          .map(([key, val]) => ({ key, name: val.name }))
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        const filtered = filter
+          ? entries.filter(
+              (e) =>
+                e.name.toLowerCase().includes(filter.toLowerCase()) ||
+                e.key.toLowerCase().includes(filter.toLowerCase())
+            )
+          : entries;
+
+        listEl.innerHTML = filtered
+          .map(
+            (e) => `
+          <div class="city-item" role="listitem" tabindex="0" data-key="${e.key}" aria-label="${e.name}">
+            <span class="city-name">${e.name}</span>
+            <span class="city-sub">View places</span>
+          </div>`
+          )
+          .join("");
+
+        // Attach handlers
+        listEl.querySelectorAll(".city-item").forEach((item) => {
+          const key = item.getAttribute("data-key");
+          item.addEventListener("click", () => showInfo(key));
+          item.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter" || ev.key === " ") showInfo(key);
+          });
+        });
+
+        updateSidebarSelection();
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        renderCityList();
+        const search = document.getElementById("searchInput");
+        search.addEventListener("input", (e) => renderCityList(e.target.value));
+
+        // Initialize overlay metadata and accessibility
+        document.querySelectorAll(".district-overlay").forEach((el) => {
+          const key = Array.from(el.classList).find(
+            (c) => c !== "district-overlay"
+          );
+          if (key) {
+            el.setAttribute("data-key", key);
+            const name = districtData[key]?.name || key;
+            el.setAttribute("data-name", name);
+            el.setAttribute("aria-label", name);
+            el.setAttribute("tabindex", "0");
+            el.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter" || ev.key === " ") showInfo(key);
+            });
+          }
+        });
+
+        // Debug toggle to visualize overlay areas
+        const debugToggle = document.getElementById("debugToggle");
+        if (debugToggle) {
+          debugToggle.addEventListener("change", (e) => {
+            const enable = e.target.checked;
+            document.querySelectorAll(".district-overlay").forEach((el) => {
+              el.classList.toggle("debug", enable);
+            });
+          });
+        }
+
+        // Sidebar toggle removed - menu always visible
+
+        // Edit mode and persistence controls removed
+
+        // Apply default calibrated positions on load (unless localStorage override exists)
+        const saved = localStorage.getItem("apOverlayPositions");
+        if (saved) {
+          try {
+            applyOverlayPositions(JSON.parse(saved));
+          } catch {}
+        } else {
+          // Apply baked-in defaults
+          applyOverlayPositions(defaultOverlayPositions);
+        }
+
+        // Keyboard nudging removed - edit mode disabled
+      });
+
+      // Helper functions for overlay calibration
+      function clamp(v) {
+        return Math.max(0, Math.min(100, v));
+      }
+
+      function getOverlayPos(el) {
+        const container = document.querySelector(".map-container");
+        const cr = container.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        const top = ((r.top - cr.top) / cr.height) * 100;
+        const right = ((cr.right - r.right) / cr.width) * 100;
+        const width = (r.width / cr.width) * 100;
+        const height = (r.height / cr.height) * 100;
+        return { top, right, width, height };
+      }
+
+      function applyOverlayPos(el, pos) {
+        el.style.top = `${pos.top}%`;
+        el.style.right = `${pos.right}%`;
+        el.style.width = `${pos.width}%`;
+        el.style.height = `${pos.height}%`;
+      }
+
+      function collectOverlayPositions() {
+        const map = {};
+        document.querySelectorAll(".district-overlay").forEach((el) => {
+          const key = el.getAttribute("data-key");
+          if (!key) return;
+          map[key] = getOverlayPos(el);
+        });
+        return map;
+      }
+
+      function applyOverlayPositions(positions, remember = true) {
+        const source = positions || currentPositions;
+
+        if (remember && source) {
+          currentPositions = JSON.parse(JSON.stringify(source));
+        }
+
+        Object.entries(source || {}).forEach(([key, pos]) => {
+          const el =
+            document.querySelector(`.district-overlay[data-key="${key}"]`) ||
+            document.querySelector(`.district-overlay.${key}`);
+          if (el && pos) applyOverlayPos(el, pos);
+        });
+      }
+    </script>
+  </body>
+</html>

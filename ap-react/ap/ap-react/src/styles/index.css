@@ -1,0 +1,283 @@
+:root {
+  --bg: #0f172a;
+  --sidebar-bg: #1a1f35;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --brand: #60a5fa;
+  --overlay-bg: rgba(96, 165, 250, 0.15);
+  --overlay-hover: rgba(96, 165, 250, 0.35);
+  --border: #334155;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+.app {
+  display: flex;
+  height: 100vh;
+}
+
+.sidebar {
+  width: 280px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+.sidebar h2 {
+  padding: 1.5rem;
+  font-size: 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.district-list {
+  list-style: none;
+  padding: 0.5rem;
+}
+.district-list li {
+  margin-bottom: 0.5rem;
+}
+.district-list button {
+  width: 100%;
+  text-align: left;
+  padding: 0.75rem 1rem;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.district-list button:hover {
+  background: var(--overlay-bg);
+  border-color: var(--brand);
+}
+
+.map-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-image {
+  max-width: 90%;
+  max-height: 90%;
+  object-fit: contain;
+}
+
+.district-overlay {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--overlay-bg);
+  border: 2px solid var(--brand);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  transform: translate(-50%, -50%);
+}
+.district-overlay:hover {
+  background: var(--overlay-hover);
+  transform: translate(-50%, -50%) scale(1.2);
+  box-shadow: 0 0 20px rgba(96, 165, 250, 0.6);
+}
+.district-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0.2rem;
+  line-height: 1.2;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 20, 0.85);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  z-index: 50;
+  animation: fadeIn 0.2s;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal {
+  width: min(980px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #111827, #0d1324);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
+}
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: #111827;
+  z-index: 1;
+}
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.close-btn {
+  appearance: none;
+  border: none;
+  background: #0b1220;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.close-btn:hover {
+  background: #111a2b;
+  transform: scale(1.1);
+}
+
+.modal-stations {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.station-card {
+  background: #0d1528;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+}
+.station-card h3 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+}
+.station-card p {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
+.gps {
+  color: #93c5fd;
+  font-size: 0.85rem;
+}
+.gps a {
+  color: var(--brand);
+  text-decoration: none;
+  margin-left: 0.5rem;
+  font-weight: 600;
+}
+.gps a:hover {
+  text-decoration: underline;
+}
+
+.places {
+  padding: 0.5rem 1.25rem 1.25rem;
+}
+.places h3 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.1rem;
+}
+.places-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0.75rem;
+}
+.place-card {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 0.8rem;
+  background: #0c1324;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.6rem;
+  color: var(--text);
+  text-decoration: none;
+  transition: all 0.18s;
+}
+.place-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.3);
+  border-color: #3b82f6;
+}
+.place-image {
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.place-info h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+.place-desc {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+.place-address {
+  margin: 0.3rem 0;
+  color: #a5b4fc;
+  font-size: 0.8rem;
+}
+.place-link {
+  display: inline-block;
+  margin-top: 0.4rem;
+  color: var(--brand);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 40vh;
+  }
+  .modal-stations {
+    grid-template-columns: 1fr;
+  }
+  .places-list {
+    grid-template-columns: 1fr;
+  }
+  .place-card {
+    grid-template-columns: 1fr;
+  }
+  .place-image {
+    height: 180px;
+  }
+}
